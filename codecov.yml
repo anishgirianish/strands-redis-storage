@@ -1,0 +1,25 @@
+# Codecov configuration: https://docs.codecov.com/docs/codecov-yaml
+#
+# Each package uploads under its own flag, so a second language added to this
+# repository later reports separately. carryforward keeps a package's last
+# report on commits that do not touch it instead of counting it as missing.
+coverage:
+  status:
+    project:
+      default:
+        # Fail when total coverage drops more than one point below the base commit.
+        target: auto
+        threshold: 1%
+    patch:
+      default:
+        # Lines added or changed by a pull request must be at least 90% covered.
+        target: 90%
+
+flags:
+  typescript:
+    paths:
+      - typescript/src/
+    carryforward: true
+
+comment:
+  layout: 'condensed_header, diff, flags, files'

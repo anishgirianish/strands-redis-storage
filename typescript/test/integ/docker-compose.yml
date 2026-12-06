@@ -1,0 +1,54 @@
+# Copyright strands-redis-storage contributors.
+# SPDX-License-Identifier: Apache-2.0
+
+# Backends for the integration tests. Started and stopped by test/integ/global-setup.ts.
+# Ports are deliberately unusual so they do not clash with a local Redis.
+name: strands-redis-storage-integ
+
+services:
+  # Standalone server for ioredis, iovalkey and node-redis.
+  valkey:
+    image: valkey/valkey:8
+    command: ['valkey-server', '--save', '', '--appendonly', 'no']
+    ports:
+      - '56379:6379'
+    healthcheck:
+      test: ['CMD', 'valkey-cli', 'ping']
+      interval: 1s
+      timeout: 3s
+      retries: 30
+
+  # Upstash-compatible REST proxy in front of the standalone server, for @upstash/redis.
+  upstash:
+    image: hiett/serverless-redis-http:latest
+    environment:
+      SRH_MODE: env
+      SRH_TOKEN: test_token
+      SRH_CONNECTION_STRING: redis://valkey:6379
+    ports:
+      - '58079:80'
+    depends_on:
+      valkey:
+        condition: service_healthy
+
+  # Three-primary cluster in one container. Nodes announce 127.0.0.1 and the ports are
+  # mapped one to one, so MOVED redirects resolve from the host.
+  cluster:
+    image: valkey/valkey:8
+    entrypoint: ['sh', '-c']
+    command:
+      - |
+        for port in 17000 17001 17002; do
+          valkey-server --port $$port --cluster-enabled yes --cluster-config-file /tmp/nodes-$$port.conf \
+            --cluster-announce-ip 127.0.0.1 --save '' --appendonly no --daemonize yes
+        done
+        sleep 1
+        valkey-cli --cluster create 127.0.0.1:17000 127.0.0.1:17001 127.0.0.1:17002 --cluster-replicas 0 --cluster-yes
+        tail -f /dev/null
+    ports:
+      - '17000-17002:17000-17002'
+    healthcheck:
+      test: ['CMD-SHELL', 'valkey-cli -p 17000 cluster info | grep -q cluster_state:ok']
+      interval: 1s
+      timeout: 3s
+      retries: 30

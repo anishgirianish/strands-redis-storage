@@ -1,0 +1,92 @@
+# Dependabot configuration.
+#
+# Shared conventions across every ecosystem below:
+#   - cooldown: hold new updates for a few days before opening a PR so we don't
+#     churn on same-day releases. Majors get a long (30-day) window so a human
+#     can vet breaking changes before the PR lands.
+#   - groups: batch low-risk updates into grouped PRs. Major updates are
+#     intentionally left ungrouped so they arrive as individual,
+#     clearly-attributable PRs.
+#   - schedule: poll weekly. The cooldown already delays PRs by days, so daily
+#     polling just adds noise without surfacing updates any sooner.
+#   - versioning-strategy: increase-if-necessary — bump the constraint floor at a
+#     major boundary instead of just widening the upper bound, so CI actually
+#     resolves and tests the new major rather than sitting on the old one.
+version: 2
+updates:
+  # TypeScript package. The Redis drivers and the SDK are devDependencies here
+  # (they are peers for consumers), so their updates arrive through the
+  # development groups and are exercised by the unit and integration suites.
+  - package-ecosystem: 'npm'
+    directory: '/typescript'
+    schedule:
+      interval: 'weekly'
+    open-pull-requests-limit: 100
+    labels:
+      - 'dependencies'
+      - 'typescript'
+    commit-message:
+      prefix: 'ci(typescript)'
+    versioning-strategy: increase-if-necessary
+    ignore:
+      # package.json declares node >=22, so the types track the 22 line. Newer
+      # types let tsc accept APIs that the oldest supported runtime lacks.
+      # Raise this when the engines floor moves.
+      - dependency-name: '@types/node'
+        versions: ['>=23.0.0']
+    cooldown:
+      default-days: 7
+      semver-major-days: 30
+      semver-minor-days: 7
+      semver-patch-days: 3
+    groups:
+      # Peer-locked pairs. Each major has to land with its partner or npm ci
+      # fails on the peer range: @vitest/coverage-v8 pins the matching vitest
+      # major, and @eslint/js tracks the eslint major. Majors only, so minor
+      # and patch bumps still flow through the development-dependencies group.
+      vitest-major:
+        applies-to: version-updates
+        update-types:
+          - 'major'
+        patterns:
+          - 'vitest'
+          - '@vitest/*'
+      eslint-major:
+        applies-to: version-updates
+        update-types:
+          - 'major'
+        patterns:
+          - 'eslint'
+          - '@eslint/js'
+      # Development dependency minor + patch bumps in one PR. Majors are
+      # excluded so a breaking bump (a new driver major, a typescript major
+      # ahead of typescript-eslint peer support) arrives individually instead
+      # of poisoning the whole group.
+      development-dependencies:
+        dependency-type: 'development'
+        applies-to: version-updates
+        update-types:
+          - 'minor'
+          - 'patch'
+  # Example scripts are not installed or built here, so there is nothing to update.
+  # GitHub Actions workflow pins. Low volume, so only one group. Actions are
+  # pinned to commit SHAs, and the github-actions ecosystem does not support the
+  # semver-scoped cooldown keys the package ecosystem uses above (a SHA carries
+  # no semver, so Dependabot rejects them), leaving default-days as the only
+  # cooldown available here.
+  - package-ecosystem: 'github-actions'
+    directory: '/'
+    schedule:
+      interval: 'weekly'
+    open-pull-requests-limit: 100
+    commit-message:
+      prefix: ci
+    cooldown:
+      default-days: 7
+    groups:
+      # codeql-action/init and codeql-action/analyze have to run the same
+      # version: analyze reads the configuration file init wrote, and refuses
+      # one written by a different version. They move in one PR.
+      codeql-action:
+        patterns:
+          - 'github/codeql-action*'

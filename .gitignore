@@ -1,0 +1,11 @@
+# Dependency installs (examples/, typescript/).
+node_modules/
+
+# Build and test output.
+dist/
+coverage/
+*.tgz
+
+# Local environment files.
+.env
+.env.local
