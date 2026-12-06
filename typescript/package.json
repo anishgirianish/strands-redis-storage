@@ -1,6 +1,6 @@
 {
   "name": "strands-redis-storage",
-  "version": "1.0.0",
+  "version": "0.1.0",
   "description": "Redis / Valkey storage backend for the Strands Agents SDK — one Storage implementation for Session Manager and any subsystem, with native key expiry, sliding sessions, optional gzip compression, and support for ioredis, node-redis, Upstash and Redis Cluster.",
   "type": "module",
   "main": "./dist/index.js",

@@ -78,7 +78,21 @@ jobs:
       - name: Build
         run: npm run build
 
+      # Lets a release be re-run, and lets a release be cut for a version that was
+      # published by hand (as the very first one must be), without failing.
+      - name: Check whether this version is already on npm
+        id: published
+        run: |
+          version=$(node -p "require('./package.json').version")
+          if npm view "strands-redis-storage@$version" version >/dev/null 2>&1; then
+            echo "strands-redis-storage@$version is already on npm; skipping publish."
+            echo "exists=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "exists=false" >> "$GITHUB_OUTPUT"
+          fi
+
       # Authenticates via the OIDC token exchange (id-token: write), which also
       # generates and uploads the provenance attestation. No NODE_AUTH_TOKEN.
       - name: Publish
+        if: steps.published.outputs.exists != 'true'
         run: npm publish --access public --provenance
