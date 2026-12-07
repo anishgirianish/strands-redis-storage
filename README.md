@@ -135,7 +135,7 @@ Replace `strands:` with your `keyPrefix`. Drop `+pexpire` if you do not use `ref
 
 ## Releases
 
-The npm package publishes from `typescript/` under the name `strands-redis-storage`. A release is cut by publishing a GitHub Release whose tag carries the language prefix (`typescript-v0.1.0`); [release-please](https://github.com/googleapis/release-please) opens the release pull request from the Conventional Commits merged to `main`. Publishing uses npm trusted publishing, so every release carries a provenance attestation and no token is stored in the repository.
+The npm package publishes from `typescript/` under the name `strands-redis-storage`. A release is cut by publishing a GitHub Release whose tag carries the language prefix (`typescript-v0.1.0`); [release-please](https://github.com/googleapis/release-please) opens the release pull request from the Conventional Commits merged to `main`. Publishing uses npm trusted publishing, so every release carries a provenance attestation and no token is stored in the repository. The workflow only stages a version on npm; it becomes public when a maintainer approves it on npmjs.com with two-factor authentication.
 
 ## Development
 

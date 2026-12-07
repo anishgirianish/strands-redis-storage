@@ -62,7 +62,7 @@ jobs:
           node-version: '22'
           registry-url: 'https://registry.npmjs.org'
 
-      # Node 22 bundles npm 10, but OIDC trusted publishing needs npm >= 11.5.1.
+      # Node 22 bundles npm 10, but staged publishing over OIDC needs npm >= 11.15.0.
       - name: Upgrade npm for trusted publishing
         run: npm install -g npm@latest && npm --version
 
@@ -93,6 +93,9 @@ jobs:
 
       # Authenticates via the OIDC token exchange (id-token: write), which also
       # generates and uploads the provenance attestation. No NODE_AUTH_TOKEN.
-      - name: Publish
+      # The trusted publisher is stage-only: this uploads the version to npm's
+      # staging area, and it goes public only when a maintainer approves it on
+      # npmjs.com (Staged Packages tab) with two-factor authentication.
+      - name: Stage the release on npm
         if: steps.published.outputs.exists != 'true'
-        run: npm publish --access public --provenance
+        run: npm stage publish --access public --provenance
