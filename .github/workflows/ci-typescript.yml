@@ -1,11 +1,10 @@
 name: CI - TypeScript
 
 on:
+  # Every pull request, whatever it touches: these jobs are required checks on main,
+  # and a required check that never starts would block the merge.
   pull_request:
     branches: [ main ]
-    paths:
-      - 'typescript/**'
-      - '.github/workflows/ci-typescript.yml'
   push:
     branches: [ main ]
     paths:
